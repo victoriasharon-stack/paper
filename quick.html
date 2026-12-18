@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quick add</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fbfaf7; color: #141414; overflow: hidden; }
+  body { font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive; text-transform: uppercase; letter-spacing: .05em; padding: 14px; }
+  .box { height: 100%; border: 4px solid #141414; border-radius: 6px 6px 26px 14px / 6px 6px 18px 22px; padding: 16px 22px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .label { font-size: 15px; color: #8a8a85; }
+  input { font: inherit; font-size: 28px; letter-spacing: inherit; text-transform: inherit; color: inherit; background: transparent; border: 0; border-bottom: 3px solid #141414; outline: none; padding: 4px 2px 8px; width: 100%; }
+  input::placeholder { color: #b5b5b0; }
+  .hint { font-size: 13px; color: #8a8a85; }
+  .ok { color: #141414; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="label" id="label">Add a task &middot; type it or press fn fn and say it</div>
+    <input id="t" maxlength="120" placeholder="What do you need to do?" autocomplete="off" autofocus>
+    <div class="hint">Enter to save &middot; Esc to close &middot; try "tomorrow call mom"</div>
+  </div>
+<script>
+(function () {
+  "use strict";
+  var LS = "papertodo.v1";
+  var input = document.getElementById("t");
+  var label = document.getElementById("label");
+  var DEFAULT = label.textContent;
+
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var ds = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+  var hide = function () { if (window.native && window.native.hideQuick) window.native.hideQuick(); };
+
+  function addTask(raw) {
+    var title = raw.trim();
+    if (!title) return false;
+    var d = new Date();
+    var m = title.match(/^(tomorrow|today)\b[\s,:-]*/i);
+    if (m) {
+      if (m[1].toLowerCase() === "tomorrow") d.setDate(d.getDate() + 1);
+      title = title.slice(m[0].length).trim();
+      if (!title) return false;
+    }
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+    var items = {};
+    try { items = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { items = {}; }
+    var id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    items[id] = { kind: "task", title: title, date: ds(d), done: false, doneOn: null, createdAt: Date.now() };
+    try { localStorage.setItem(LS, JSON.stringify(items)); } catch (e) { return false; }
+    return true;
+  }
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { input.value = ""; hide(); return; }
+    if (e.key !== "Enter") return;
+    if (addTask(input.value)) {
+      label.textContent = "\u2713 Added";
+      label.className = "label ok";
+      input.value = "";
+      setTimeout(hide, 450);
+    }
+  });
+
+  window.addEventListener("focus", function () {
+    label.textContent = DEFAULT; label.className = "label";
+    input.value = ""; input.focus();
+  });
+})();
+</script>
+</body>
+</html>
