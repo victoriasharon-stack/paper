@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --mac dmg --universal"
+    "dist": "electron-builder --mac dmg --universal --publish never"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -15,7 +15,13 @@
   "build": {
     "appId": "com.victoria.papertodo",
     "productName": "Paper To-Do",
-    "files": ["main.js", "index.html"],
-    "mac": { "category": "public.app-category.productivity" }
-  }
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity"
+    }
+  },
+  "author": "Victoria Sharon"
 }
