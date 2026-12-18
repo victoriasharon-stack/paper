@@ -1,0 +1,21 @@
+{
+  "name": "paper-todo",
+  "productName": "Paper To-Do",
+  "version": "1.0.0",
+  "description": "A hand-drawn notepad to-do app for my Mac. Tasks roll over, missed days turn red.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg --universal"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.victoria.papertodo",
+    "productName": "Paper To-Do",
+    "files": ["main.js", "index.html"],
+    "mac": { "category": "public.app-category.productivity" }
+  }
+}

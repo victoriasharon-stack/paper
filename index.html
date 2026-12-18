@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper To-Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#fbfaf7; --ink:#141414; --red:#e5383b; --soft:#8a8a85; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--paper); color:var(--ink); }
+  body { font-family:"Patrick Hand","Comic Sans MS","Segoe Print",cursive; font-size:20px; letter-spacing:.05em; text-transform:uppercase; padding:28px 16px 40px; min-height:100vh; }
+  button { font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:none; border:0; cursor:pointer; padding:0; }
+  input { font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:transparent; border:0; outline:none; width:100%; }
+  input::placeholder { color:var(--soft); opacity:.8; }
+
+  .sheet { position:relative; max-width:600px; margin:0 auto; padding:104px 34px 64px; background:var(--paper); }
+  .sheet::before { content:""; position:absolute; inset:0; border:4px solid var(--ink); border-radius:4px 4px 46px 28px / 4px 4px 30px 40px; filter:url(#wob); pointer-events:none; }
+  .rings { position:absolute; top:0; left:5%; width:90%; height:72px; overflow:visible; pointer-events:none; }
+  .rings path { fill:var(--paper); stroke:var(--ink); stroke-width:4; stroke-linejoin:round; stroke-linecap:round; }
+  .curl { position:absolute; right:-4px; bottom:-4px; width:92px; height:92px; overflow:visible; pointer-events:none; }
+
+  .title { display:flex; align-items:center; justify-content:center; gap:14px; margin:0 0 10px; font-weight:400; font-size:38px; letter-spacing:.08em; line-height:1; }
+  .title svg { width:34px; height:44px; flex:none; }
+  .title svg path { stroke:var(--ink); stroke-width:4; stroke-linecap:round; fill:none; }
+
+  .nav { display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0 6px; }
+  .nav .arrow { font-size:28px; line-height:1; padding:2px 10px; border-radius:8px; }
+  .nav .arrow:hover { background:rgba(0,0,0,.06); }
+  .nav .day { min-width:190px; text-align:center; font-size:24px; }
+  .nav .day small { display:block; font-size:14px; color:var(--soft); margin-top:2px; }
+  .tabs { display:flex; justify-content:center; gap:12px; margin:8px 0 14px; }
+  .tab { border:3px solid var(--ink); border-radius:255px 18px 225px 18px / 18px 225px 18px 255px; padding:3px 18px; font-size:18px; }
+  .tab.on { background:var(--ink); color:var(--paper); }
+
+  .sec { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0 0; font-size:15px; color:var(--soft); }
+  .row { position:relative; display:flex; align-items:center; gap:14px; min-height:58px; padding:8px 4px; }
+  .row::after { content:""; position:absolute; left:0; right:0; bottom:0; border-bottom:3px solid var(--ink); filter:url(#wob); }
+  .box { flex:none; width:26px; height:26px; border:3px solid var(--ink); border-radius:4px 6px 4px 7px; position:relative; }
+  .box svg { position:absolute; inset:-6px; width:34px; height:34px; display:none; }
+  .box svg path { fill:none; stroke:var(--ink); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+  .box.on svg { display:block; }
+  .box.lock { cursor:default; }
+  .box.missed { border-color:var(--red); }
+  .box.missed svg { display:block; }
+  .box.missed svg path { stroke:var(--red); }
+  .txt { flex:1; min-width:0; line-height:1.15; }
+  .t { word-break:break-word; }
+  .row.done .t { text-decoration:line-through; text-decoration-thickness:3px; color:var(--soft); }
+  .tag { display:inline-block; margin-left:8px; font-size:13px; color:var(--red); border:2px solid var(--red); border-radius:8px; padding:0 6px; vertical-align:middle; }
+  .tag.ok { color:var(--soft); border-color:var(--soft); }
+  .x { flex:none; font-size:26px; line-height:1; color:var(--soft); opacity:.0; padding:0 6px; }
+  .row:hover .x, .x:focus { opacity:1; }
+  @media (hover:none) { .x { opacity:.6; } }
+  .x:hover { color:var(--red); }
+  .row.add input { font-size:20px; }
+  .plus { flex:none; width:26px; text-align:center; font-size:28px; line-height:1; color:var(--soft); }
+  .empty { padding:14px 4px 0; color:var(--soft); font-size:18px; }
+
+  .cal-head { display:flex; justify-content:space-between; align-items:center; margin:8px 0 10px; }
+  .cal-head .m { font-size:24px; }
+  .cal-head .arrow { font-size:28px; padding:2px 12px; border-radius:8px; }
+  .cal-head .arrow:hover { background:rgba(0,0,0,.06); }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .dow { text-align:center; font-size:13px; color:var(--soft); padding-bottom:2px; }
+  .cell { position:relative; aspect-ratio:1; border:3px solid transparent; border-radius:10px 14px 10px 16px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:3px; font-size:18px; }
+  .cell:hover { background:rgba(0,0,0,.05); }
+  .cell.blank { visibility:hidden; }
+  .cell.today { border-color:var(--ink); }
+  .cell.sel { background:rgba(0,0,0,.07); }
+  .cell .mark { position:absolute; left:50%; bottom:3px; width:24px; height:24px; transform:translateX(-50%); }
+  .cell .mark path { fill:none; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+  .cell.missed { color:var(--red); }
+  .cell.missed .mark path { stroke:var(--red); }
+  .cell.good .mark path { stroke:var(--ink); }
+  .dots { position:absolute; bottom:5px; left:0; right:0; text-align:center; font-size:16px; line-height:1; color:var(--soft); letter-spacing:.1em; }
+  .legend { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-top:16px; font-size:14px; color:var(--soft); }
+  .legend .r { color:var(--red); }
+  .summary { text-align:center; margin-top:10px; font-size:16px; }
+
+  .foot { display:flex; justify-content:space-between; align-items:center; margin-top:22px; font-size:13px; color:var(--soft); gap:10px; flex-wrap:wrap; }
+  .install { border:2px solid var(--ink); color:var(--ink); border-radius:10px; padding:2px 10px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="wob" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<main class="sheet" id="sheet">
+  <svg class="rings" id="rings" viewBox="0 0 1000 72" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <svg class="curl" viewBox="0 0 92 92" aria-hidden="true">
+    <path d="M92 22 L22 92 L92 92 Z" fill="#fbfaf7" stroke="none"/>
+    <path d="M92 20 C62 24 50 44 54 72 C70 62 84 46 92 34" fill="#fbfaf7" stroke="#141414" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M54 72 L24 90 L22 92" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <h1 class="title">
+    <svg viewBox="0 0 34 44" aria-hidden="true"><path d="M30 8 L6 14 M32 22 L8 22 M30 36 L6 30"/></svg>
+    <span>To do list</span>
+    <svg viewBox="0 0 34 44" aria-hidden="true" style="transform:scaleX(-1)"><path d="M30 8 L6 14 M32 22 L8 22 M30 36 L6 30"/></svg>
+  </h1>
+
+  <div class="tabs">
+    <button class="tab on" id="tabList">List</button>
+    <button class="tab" id="tabCal">Calendar</button>
+  </div>
+
+  <section id="listView">
+    <div class="nav">
+      <button class="arrow" id="prev" aria-label="Previous day">&#8249;</button>
+      <div class="day" id="dayLabel"></div>
+      <button class="arrow" id="next" aria-label="Next day">&#8250;</button>
+    </div>
+    <div class="sec"><span id="secTasks">Tasks</span><span id="left"></span></div>
+    <div id="tasks"></div>
+    <div class="row add" id="addTaskRow"><span class="plus">+</span><input id="newTask" maxlength="120" placeholder="Add a task..." autocomplete="off"></div>
+    <div class="sec"><span>Every day</span><span id="habitInfo"></span></div>
+    <div id="habits"></div>
+    <div class="row add"><span class="plus">+</span><input id="newHabit" maxlength="80" placeholder="Add a daily habit..." autocomplete="off"></div>
+  </section>
+
+  <section id="calView" class="hidden">
+    <div class="cal-head">
+      <button class="arrow" id="mPrev" aria-label="Previous month">&#8249;</button>
+      <div class="m" id="mLabel"></div>
+      <button class="arrow" id="mNext" aria-label="Next month">&#8250;</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="summary" id="summary"></div>
+    <div class="legend">
+      <span class="r">&#10005; missed</span><span>&#10003; all done</span><span>&#9675; today</span><span>&#8226;&#8226; planned</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span id="status">Saved on this device</span>
+    <button class="install hidden" id="install">Install on Mac</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var LS = "papertodo.v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var ds = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+  var parse = function (s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  var addDays = function (s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ds(d); };
+  var diff = function (a, b) { return Math.round((parse(a) - parse(b)) / 864e5); };
+  var DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  var today = ds(new Date());
+  var sel = today;
+  var month = today.slice(0, 7);
+  var view = "list";
+  var items = {};
+  var col = null;
+  var firstSnap = true;
+
+  /* ---------- spiral rings ---------- */
+  (function () {
+    var svg = $("rings"), n = 10, html = "";
+    for (var i = 0; i < n; i++) {
+      var x = 55 + i * (890 / (n - 1));
+      html += '<path transform="translate(' + x + ' 0)" d="M-13 -2 V34 A25 25 0 1 0 13 34 V-2" vector-effect="non-scaling-stroke"/>';
+    }
+    svg.innerHTML = html;
+    svg.setAttribute("filter", "url(#wob)");
+  })();
+
+  /* ---------- storage ---------- */
+  try { items = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { items = {}; }
+  if (!Object.keys(items).length) {
+    items = {
+      "habit-shower": { kind: "habit", title: "Take a shower", start: today, log: {}, createdAt: 1 },
+      "habit-bible": { kind: "habit", title: "Read my Bible", start: today, log: {}, createdAt: 2 }
+    };
+    try { localStorage.setItem(LS, JSON.stringify(items)); } catch (e) {}
+  }
+  function mirror() { try { localStorage.setItem(LS, JSON.stringify(items)); } catch (e) {} }
+  function setStatus(s) { $("status").textContent = s; }
+
+  function put(id, data) {
+    items[id] = data; mirror(); render();
+    if (col) { try { Promise.resolve(col.doc(id).set(data)).catch(function () { setStatus("Saved on this device"); }); } catch (e) {} }
+  }
+  function remove(id) {
+    delete items[id]; mirror(); render();
+    if (col) { try { Promise.resolve(col.doc(id).delete()).catch(function () {}); } catch (e) {} }
+  }
+  function newId() { return "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+  function readSnap(snap) {
+    var out = {};
+    function push(d) {
+      if (!d) return;
+      var data = typeof d.data === "function" ? d.data() : d.data;
+      if (data && typeof data === "object" && d.id) out[d.id] = data;
+    }
+    if (snap && snap.docs) snap.docs.forEach(push);
+    else if (snap && typeof snap.forEach === "function") snap.forEach(push);
+    else if (Array.isArray(snap)) snap.forEach(push);
+    return out;
+  }
+
+  function connect() {
+    var timer = setTimeout(function () {}, 10000);
+    try {
+      if (!window.claude || !window.claude.use) return;
+      window.claude.use("db").then(function (db) {
+        clearTimeout(timer);
+        if (!db) return;
+        col = db.collection("tasks");
+        col.onSnapshot(function (snap) {
+          var remote = readSnap(snap);
+          if (firstSnap) {
+            firstSnap = false;
+            var rk = Object.keys(remote).length;
+            if (rk === 0 && Object.keys(items).length) {
+              Object.keys(items).forEach(function (id) { try { col.doc(id).set(items[id]); } catch (e) {} });
+              setStatus("Synced with Claude");
+              return;
+            }
+          }
+          items = remote; mirror(); setStatus("Synced with Claude"); render();
+        }, function () { setStatus("Saved on this device"); });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ---------- data helpers ---------- */
+  function listOf(kind) {
+    return Object.keys(items).filter(function (id) { return items[id] && items[id].kind === kind; })
+      .map(function (id) { var o = Object.assign({}, items[id]); o.id = id; return o; });
+  }
+
+  function dayStats(D) {
+    var total = 0, missed = 0, done = 0;
+    listOf("task").forEach(function (t) {
+      if (t.date !== D) return;
+      total++;
+      if (t.done && t.doneOn && t.doneOn > D) missed++;
+      else if (t.done) done++;
+      else if (D < today) missed++;
+    });
+    if (D <= today) listOf("habit").forEach(function (h) {
+      if (!h.start || h.start > D) return;
+      total++;
+      if (h.log && h.log[D]) done++;
+      else if (D < today) missed++;
+    });
+    return { total: total, missed: missed, done: done };
+  }
+
+  /* ---------- tiny DOM helpers ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var CHECK = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M7 18 L14 26 L28 6"/></svg>';
+  var CROSS = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M8 8 L26 26 M26 8 L8 26"/></svg>';
+
+  function box(state, onClick) {
+    var b = el("button", "box");
+    b.setAttribute("role", "checkbox");
+    if (state === "on") { b.classList.add("on"); b.innerHTML = CHECK; b.setAttribute("aria-checked", "true"); }
+    else if (state === "missed") { b.classList.add("missed"); b.innerHTML = CROSS; b.setAttribute("aria-checked", "false"); }
+    else { b.innerHTML = CHECK; b.setAttribute("aria-checked", "false"); }
+    if (onClick) b.addEventListener("click", onClick); else b.classList.add("lock");
+    return b;
+  }
+  function delBtn(id) {
+    var x = el("button", "x", "×");
+    x.setAttribute("aria-label", "Delete");
+    x.addEventListener("click", function () { remove(id); });
+    return x;
+  }
+  function dayWord(s) {
+    var d = parse(s);
+    return DOW[(d.getDay() + 6) % 7].toUpperCase() + " " + d.getDate() + " " + d.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  }
+
+  /* ---------- list view ---------- */
+  function renderList() {
+    var isToday = sel === today;
+    var isPast = sel < today;
+    var lab = $("dayLabel");
+    lab.textContent = "";
+    lab.appendChild(document.createTextNode(isToday ? "Today" : sel === addDays(today, 1) ? "Tomorrow" : sel === addDays(today, -1) ? "Yesterday" : dayWord(sel)));
+    var sm = el("small", null, dayWord(sel)); if (!isToday && lab.textContent.length < 12 && (sel === addDays(today, 1) || sel === addDays(today, -1))) lab.appendChild(sm); else if (isToday) lab.appendChild(sm);
+
+    $("secTasks").textContent = isToday ? "Tasks" : isPast ? "What was planned" : "Planned";
+    $("addTaskRow").classList.toggle("hidden", isPast);
+    $("newTask").placeholder = isToday ? "Add a task..." : "Add a task for this day...";
+
+    var tasks = listOf("task").filter(function (t) {
+      if (isToday) return t.date === today || (t.date < today && (!t.done || t.doneOn === today));
+      return t.date === sel;
+    });
+    tasks.sort(function (a, b) {
+      return (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0);
+    });
+
+    var host = $("tasks"); host.textContent = "";
+    var left = 0;
+    tasks.forEach(function (t) {
+      if (!t.done) left++;
+      var row = el("div", "row" + (t.done ? " done" : ""));
+      var state = t.done ? "on" : (isPast ? "missed" : "off");
+      row.appendChild(box(state, isToday ? function () {
+        var n = Object.assign({}, items[t.id]); n.done = !t.done; n.doneOn = n.done ? today : null; put(t.id, n);
+      } : null));
+      var txt = el("div", "txt"); txt.appendChild(el("span", "t", t.title));
+      var late = diff(today, t.date);
+      if (isToday && late > 0) txt.appendChild(el("span", t.done ? "tag ok" : "tag", t.done ? "done " + late + "d late" : late + "d late"));
+      row.appendChild(txt); row.appendChild(delBtn(t.id));
+      host.appendChild(row);
+    });
+    if (!tasks.length) host.appendChild(el("div", "empty", isPast ? "Nothing was planned." : "Nothing yet. Add your first task below."));
+    $("left").textContent = isToday ? (left ? left + " left" : (tasks.length ? "all done" : "")) : "";
+
+    /* habits */
+    var hs = listOf("habit").filter(function (h) { return !h.start || h.start <= sel || sel > today; });
+    if (sel > today) hs = listOf("habit");
+    hs.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+    var hh = $("habits"); hh.textContent = "";
+    hs.forEach(function (h) {
+      var log = h.log || {};
+      var ok = !!log[sel];
+      var row = el("div", "row" + (ok ? " done" : ""));
+      var state = ok ? "on" : (isPast && h.start <= sel ? "missed" : "off");
+      row.appendChild(box(state, isToday ? function () {
+        var n = Object.assign({}, items[h.id]); n.log = Object.assign({}, n.log || {});
+        if (n.log[today]) delete n.log[today]; else n.log[today] = true;
+        put(h.id, n);
+      } : null));
+      var txt = el("div", "txt"); txt.appendChild(el("span", "t", h.title));
+      var s = 0, d = log[today] ? today : addDays(today, -1);
+      while (h.start && d >= h.start && log[d]) { s++; d = addDays(d, -1); }
+      if (s > 1) txt.appendChild(el("span", "tag ok", s + " day streak"));
+      row.appendChild(txt); row.appendChild(delBtn(h.id));
+      hh.appendChild(row);
+    });
+    $("habitInfo").textContent = hs.length ? "no rollover" : "";
+  }
+
+  /* ---------- calendar view ---------- */
+  var M_CHECK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 L10 19 L21 4"/></svg>';
+  var M_CROSS = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4 L20 20 M20 4 L4 20"/></svg>';
+
+  function renderCal() {
+    var p = month.split("-").map(Number), y = p[0], m = p[1] - 1;
+    $("mLabel").textContent = new Date(y, m, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    var g = $("grid"); g.textContent = "";
+    DOW.forEach(function (d) { g.appendChild(el("div", "dow", d.slice(0, 2))); });
+    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    for (var i = 0; i < lead; i++) g.appendChild(el("div", "cell blank"));
+    var missedCount = 0, goodCount = 0;
+    for (var d = 1; d <= days; d++) {
+      var D = y + "-" + pad(m + 1) + "-" + pad(d);
+      var st = dayStats(D);
+      var c = el("button", "cell");
+      c.appendChild(document.createTextNode(String(d)));
+      if (D === today) c.classList.add("today");
+      if (D === sel) c.classList.add("sel");
+      if (st.missed > 0) { c.classList.add("missed"); c.insertAdjacentHTML("beforeend", M_CROSS); missedCount++; }
+      else if (st.total > 0 && D < today) { c.classList.add("good"); c.insertAdjacentHTML("beforeend", M_CHECK); goodCount++; }
+      else if (st.total > 0 && D === today && st.done === st.total) { c.classList.add("good"); c.insertAdjacentHTML("beforeend", M_CHECK); }
+      else if (st.total > 0 && D >= today) { c.appendChild(el("span", "dots", "•".repeat(Math.min(st.total - st.done, 3)))); }
+      (function (DD) { c.addEventListener("click", function () { sel = DD; setView("list"); }); })(D);
+      g.appendChild(c);
+    }
+    $("summary").textContent = missedCount ? missedCount + " missed day" + (missedCount > 1 ? "s" : "") + " this month" : (goodCount ? "No missed days. Nice." : "");
+  }
+
+  /* ---------- plumbing ---------- */
+  function setView(v) {
+    view = v;
+    $("listView").classList.toggle("hidden", v !== "list");
+    $("calView").classList.toggle("hidden", v !== "cal");
+    $("tabList").classList.toggle("on", v === "list");
+    $("tabCal").classList.toggle("on", v === "cal");
+    if (v === "cal") month = sel.slice(0, 7);
+    render();
+  }
+  function render() { if (view === "list") renderList(); else renderCal(); }
+
+  $("tabList").addEventListener("click", function () { setView("list"); });
+  $("tabCal").addEventListener("click", function () { setView("cal"); });
+  $("prev").addEventListener("click", function () { sel = addDays(sel, -1); render(); });
+  $("next").addEventListener("click", function () { sel = addDays(sel, 1); render(); });
+  $("mPrev").addEventListener("click", function () { var p = month.split("-").map(Number); month = ds(new Date(p[0], p[1] - 2, 1)).slice(0, 7); render(); });
+  $("mNext").addEventListener("click", function () { var p = month.split("-").map(Number); month = ds(new Date(p[0], p[1], 1)).slice(0, 7); render(); });
+
+  $("newTask").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var v = this.value.trim(); if (!v) return;
+    put(newId(), { kind: "task", title: v, date: sel >= today ? sel : today, done: false, doneOn: null, createdAt: Date.now() });
+    this.value = "";
+  });
+  $("newHabit").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var v = this.value.trim(); if (!v) return;
+    put(newId(), { kind: "habit", title: v, start: today, log: {}, createdAt: Date.now() });
+    this.value = "";
+  });
+
+  setInterval(function () {
+    var nt = ds(new Date());
+    if (nt !== today) { if (sel === today) sel = nt; today = nt; render(); }
+  }, 30000);
+
+  /* desktop install button (only where offered) */
+  try {
+    if (window.claude && window.claude.use) {
+      window.claude.use("desktop").then(function (desktop) {
+        if (!desktop || !desktop.install || !desktop.install.state) return;
+        Promise.resolve(desktop.install.state()).then(function (s) {
+          if (s === "available") {
+            var b = $("install"); b.classList.remove("hidden");
+            b.addEventListener("click", function () { try { desktop.install.request(); } catch (e) {} });
+          }
+        });
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  render();
+  connect();
+})();
+</script>
+</body>
+</html>
